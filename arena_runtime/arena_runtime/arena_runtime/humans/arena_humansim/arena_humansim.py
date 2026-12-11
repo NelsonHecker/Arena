@@ -417,6 +417,7 @@ class ArenaHumanSimulator(BaseHumanSimulator):
             SetParametersAtomically,
             self.node.service_namespace("arena_humansim", "set_parameters_atomically"),
         )
+        self._freeze_refused = False
         self._set_viz_params_client: ClientWrapper = self.node.create_client_wrapper(
             SetParameters,
             self.node.service_namespace("arena_humansim_viz", "set_parameters"),
@@ -864,6 +865,19 @@ class ArenaHumanSimulator(BaseHumanSimulator):
         return self
 
     async def pause(self):
+        """Stop the bridge loops and freeze the engine crowd, so the unpause windows of an episode reset do not walk the
+        pedestrians spawned in it: twin runs then start every pedestrian at its spawn pose whatever the reset took."""
+        await self._stop_loops()
+        await self._freeze_engine(True)
+
+    async def unpause(self):
+        await self._stop_loops()
+        self._tick_loop_task = asyncio.create_task(self._interpolation_loop())
+        self._update_loop_task = asyncio.create_task(self._pedestrian_update_loop())
+        self._feedback_loop_task = asyncio.create_task(self._feedback_loop())
+        await self._freeze_engine(False)
+
+    async def _stop_loops(self) -> None:
         tasks = [t for t in (self._tick_loop_task, self._update_loop_task, self._feedback_loop_task) if t is not None]
         self._tick_loop_task = self._update_loop_task = self._feedback_loop_task = None
         for task in tasks:
@@ -871,11 +885,16 @@ class ArenaHumanSimulator(BaseHumanSimulator):
         if tasks:
             await asyncio.gather(*tasks, return_exceptions=True)
 
-    async def unpause(self):
-        await self.pause()
-        self._tick_loop_task = asyncio.create_task(self._interpolation_loop())
-        self._update_loop_task = asyncio.create_task(self._pedestrian_update_loop())
-        self._feedback_loop_task = asyncio.create_task(self._feedback_loop())
+    async def _freeze_engine(self, frozen: bool) -> None:
+        """Hold or release the engine crowd, warning once when the engine cannot hold it."""
+        request = SetParametersAtomically.Request(parameters=[Parameter("frozen", value=frozen).to_parameter_msg()])
+        response = await self._set_params_client.call_timeout(request)
+        if response is not None and response.result.successful:
+            return
+        if not self._freeze_refused:
+            reason = response.result.reason if response is not None else "timeout"
+            self._logger.warning(f"arena_humansim cannot freeze its crowd, pedestrians walk during episode resets and twin runs do not share their starts: {reason}")
+        self._freeze_refused = True
 
     @property
     def agent_states(self) -> AgentFrameMsg | None:
