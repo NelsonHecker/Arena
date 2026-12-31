@@ -28,6 +28,7 @@ ROBOT = "DARKO_Robot"
 ROBOT_TRACK = "robot.csv"
 MM_PER_M = 1000.0
 MARGIN_M = 2.0
+END_TOLERANCE_M = 0.05
 LICENSE = "CC-BY-4.0"
 AUTHORS = "Tim Schreiter, Tiago Rodrigues de Almeida, Yufei Zhu, Eduardo Gutierrez Maestro, Lucas Morillo-Mendez, Andrey Rudenko, Luigi Palmieri, Tomasz P. Kucner, Martin Magnusson, Achim J. Lilienthal"
 CITATION = "Schreiter et al., THOR-MAGNI: A large-scale indoor motion capture recording of human movement and robot interaction, IJRR 2024, doi:10.5281/zenodo.13865754"
@@ -76,9 +77,9 @@ def faced(track: Track, facing: Body) -> Track:
 
 
 def robot_entry(track: Track) -> dict:
-    """Scenario robot holding for the recording while a scripted mobile driver follows its track in time."""
-    pose = [round(float(track.x[0]), 3), round(float(track.y[0]), 3), round(float(track.yaw[0]), 3)]
-    return {"start": pose, "phases": [{"hold_time": round(track.end, 3), "ref": {"mobile": {"track": ROBOT_TRACK, "timing": "time"}}}]}
+    """Scenario robot going to the end of its recorded track, which a scripted mobile driver follows in time."""
+    start, end = ([round(float(axis[i]), 3) for axis in (track.x, track.y, track.yaw)] for i in (0, -1))
+    return {"start": start, "phases": [{"goto": end, "tolerance_radius": END_TOLERANCE_M, "ref": {"mobile": {"track": ROBOT_TRACK, "timing": "time"}}}]}
 
 
 class ThorMagni(Importer):

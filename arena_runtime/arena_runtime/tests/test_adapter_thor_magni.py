@@ -79,8 +79,9 @@ def test_robot_is_its_own_track_and_the_carried_object_is_left_out(scenario: Pat
     assert sorted(human.name for human in loaded.humans) == ["ped_10", "ped_2"]
     (robot,) = loaded.robots
     (phase,) = robot.phases
-    assert phase.hold
-    assert phase.hold_time == pytest.approx(4.0)
+    end = Track.load(scenario / ROBOT_TRACK)
+    assert not phase.hold
+    assert (phase.pose.position.x, phase.pose.position.y) == pytest.approx((end.x[-1], end.y[-1]), abs=1e-3)
     assert (phase.ref.mobile.track, phase.ref.mobile.timing) == (ROBOT_TRACK, "time")
     state = Track.load(scenario / ROBOT_TRACK).state(2.0)
     assert (state.x, state.y) == pytest.approx((2.0, 1.0), abs=1e-3)
