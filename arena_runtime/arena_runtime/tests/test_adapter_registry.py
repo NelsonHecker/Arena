@@ -5,7 +5,7 @@ import importlib
 import pytest
 
 
-@pytest.mark.parametrize(("source", "cls"), [("eth_ucy", "ETHUCY"), ("glow", "GLOW"), ("juelich", "Juelich"), ("madras", "MADRAS"), ("socnavbench", "SocNavBench")])
+@pytest.mark.parametrize(("source", "cls"), [("eth_ucy", "ETHUCY"), ("glow", "GLOW"), ("juelich", "Juelich"), ("madras", "MADRAS"), ("socnavbench", "SocNavBench"), ("thor_magni", "ThorMagni")])
 def test_registry_target_is_the_class(source: str, cls: str) -> None:
     importers = pytest.importorskip("arena_assets.importers")
     pytest.importorskip("arena_simulation_setup.shared.track")

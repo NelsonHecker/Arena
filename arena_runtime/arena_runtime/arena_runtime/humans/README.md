@@ -521,6 +521,10 @@ in Lyon to `madras_topview`, and `arena asset import scenario glow <YYYY-mm-ddTH
 2019 recording in Eindhoven to `glow` (the first import indexes the 1 GB recording once). Both play on an open floor
 2 m around every point their recording tracked, as neither places its obstacles in the frame of its tracks.
 
+`arena asset import scenario thor_magni <120522_sc3a_r1 ...>` writes a THOR-MAGNI recording of people around a
+teleoperated robot to `thor_magni_<item>`, an open floor 2 m around every tracked point. Its scenario holds one robot
+whose `ref:` follows the recorded drive in time, so launch it with `robot.mobile:=scripted`.
+
 ## Arena adapter (`human:=arena`)
 
 `ArenaHumanSimulator` feeds possession back to the engine: a loop at the
